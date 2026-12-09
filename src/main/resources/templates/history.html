@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/common :: head('Memory')}"></head>
+<body>
+	<header th:replace="~{fragments/common :: header('history')}"></header>
+	<main class="main-area">
+		<div class="page-header">
+			<div class="page-title-group">
+				<span class="eyebrow">Oracle memory</span>
+				<h2>Remembered locations</h2>
+				<p class="page-copy">Locations checkpointed in the Oracle AI
+					Database by the LangGraph4j Oracle saver. Searching one of these
+					again is answered from memory instead of re-running the agents.</p>
+			</div>
+			<div class="header-actions">
+				<a class="button primary" th:href="@{/}">New search</a>
+			</div>
+		</div>
+
+		<div class="workspace">
+			<div class="table-region">
+				<div th:if="${#lists.isEmpty(locations)}" class="empty-state">
+					No locations in memory yet. <a th:href="@{/}">Run a search</a> to
+					populate the Oracle checkpoint store.
+				</div>
+				<div class="table-scroll" th:if="${not #lists.isEmpty(locations)}">
+					<table>
+						<thead>
+							<tr>
+								<th>Location</th>
+								<th>Thread ID</th>
+								<th>Last saved</th>
+								<th>Actions</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr th:each="entry : ${locations}">
+								<td><a th:href="@{/search(location=${entry['location']})}"
+									th:text="${entry['location']}">Location</a></td>
+								<td><code th:text="${entry['threadId']}">loc-dublin</code></td>
+								<td th:text="${entry['lastSaved']}">2026-10-05 10:00</td>
+								<td class="row-actions"><a
+									th:href="@{/search(location=${entry['location']})}">Search
+										again</a> · <a th:href="@{/forget(location=${entry['location']})}">Forget</a>
+								</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</div>
+		</div>
+	</main>
+</body>
+</html>

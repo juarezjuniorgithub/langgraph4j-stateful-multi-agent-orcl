@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/common :: head('Result')}"></head>
+<body>
+	<header th:replace="~{fragments/common :: header('search')}"></header>
+	<main class="main-area">
+		<div class="page-header">
+			<div class="page-title-group">
+				<span class="eyebrow"
+					th:text="${result.memoryHit} ? 'Served from Oracle memory' : 'Fresh agent run'">badge</span>
+				<h2 th:text="${result.place}">Place</h2>
+				<p class="page-copy">
+					<span th:text="${result.coordinates['latitude']}">lat</span>, <span
+						th:text="${result.coordinates['longitude']}">lon</span> ·
+					requested <span th:text="${result.requestedDate}">date</span>
+				</p>
+			</div>
+			<div class="header-actions">
+				<a class="button primary" th:href="@{/}">New search</a> <a
+					class="button secondary"
+					th:href="@{/search(location=${result.location}, date=${result.requestedDate}, forceRefresh=true)}">Force
+					refresh</a> <a class="button quiet" th:href="@{/history}">View
+					memory</a>
+			</div>
+		</div>
+
+		<div class="workspace">
+			<div class="metric-band">
+				<div class="metric">
+					<span class="metric-label">Temperature</span> <strong><span
+						th:text="${result.weather['temperature']}">0</span> °C</strong>
+				</div>
+				<div class="metric">
+					<span class="metric-label">Feels like</span> <strong><span
+						th:text="${result.weather['feelsLike']}">0</span> °C</strong>
+				</div>
+				<div class="metric">
+					<span class="metric-label">Humidity</span> <strong><span
+						th:text="${result.weather['humidity']}">0</span>%</strong>
+				</div>
+				<div class="metric">
+					<span class="metric-label">Wind</span> <strong><span
+						th:text="${result.weather['windSpeed']}">0</span> m/s</strong>
+				</div>
+			</div>
+
+			<div class="status-line"
+				th:if="${not #strings.isEmpty(result.weather['note'])}"
+				th:text="${result.weather['note']}">note</div>
+			<div class="status-line">
+				<span th:text="${result.weather['description']}">description</span>
+				· <span th:text="${result.weather['condition']}">condition</span> ·
+				pressure <span th:text="${result.weather['pressure']}">0</span> hPa
+				· <span th:text="${result.weather['source']}">source</span> for <span
+					th:text="${result.weather['date']}">date</span> · observed at <span
+					th:text="${result.weather['observedAt']}">time</span>
+			</div>
+
+			<section class="section centered-section">
+				<div class="section-heading">
+					<span class="eyebrow">OpenStreetMap</span>
+					<h3>Map</h3>
+				</div>
+				<iframe class="map-frame" th:src="${result.map['embedUrl']}"
+					loading="lazy" title="OpenStreetMap embed"></iframe>
+			</section>
+
+			<section class="section centered-section">
+				<div class="section-heading">
+					<span class="eyebrow">Weather Agent</span>
+					<h3>Briefing</h3>
+				</div>
+				<div class="answer-block">
+					<h4>What to expect</h4>
+					<p th:text="${result.weatherSummary}">summary</p>
+				</div>
+			</section>
+
+			<section class="section centered-section">
+				<div class="section-heading">
+					<span class="eyebrow">Map Agent</span>
+					<h3>About this place</h3>
+				</div>
+				<p th:text="${result.mapSummary}">summary</p>
+				<p class="meta">
+					<a th:href="${result.map['mapLink']}" target="_blank"
+						rel="noopener">Open full map</a> · <span
+						th:text="${result.map['attribution']}">attribution</span>
+				</p>
+			</section>
+
+			<div class="result-dock">
+				<div class="section-heading compact">
+					<span class="eyebrow">Trace</span>
+					<h3>Agent execution</h3>
+				</div>
+				<ul class="action-list">
+					<li th:each="agent, stat : ${result.agents}"><span
+						th:text="${stat.count < 10 ? '0' + stat.count : stat.count}">01</span>
+						<span th:text="${agent}">agent</span></li>
+				</ul>
+			</div>
+		</div>
+	</main>
+</body>
+</html>

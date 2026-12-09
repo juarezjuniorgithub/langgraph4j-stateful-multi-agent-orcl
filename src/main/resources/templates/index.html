@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/common :: head('Search')}"></head>
+<body>
+	<header th:replace="~{fragments/common :: header('search')}"></header>
+	<main class="main-area">
+		<div class="page-header">
+			<div class="page-title-group">
+				<span class="eyebrow">Travel assistant</span>
+				<h2>Plan with two collaborating agents</h2>
+				<p class="page-copy">The Weather Agent retrieves conditions from
+					OpenWeather and the Map Agent builds an OpenStreetMap view. Every
+					run is checkpointed in the Oracle AI Database — repeat a location
+					and it is answered from memory.</p>
+			</div>
+			<div class="header-actions">
+				<a class="button secondary" th:href="@{/history}">View memory</a>
+			</div>
+		</div>
+
+		<div class="workspace">
+			<div class="page-layout">
+				<div class="task-column">
+					<div class="section-heading">
+						<span class="eyebrow">Search</span>
+						<h3>Location and date</h3>
+					</div>
+					<div th:if="${error}" class="note-line">
+						<strong>Search failed.</strong> <span th:text="${error}">error</span>
+					</div>
+					<form th:action="@{/search}" method="get" class="form-grid">
+						<div class="field-row">
+							<label for="location">Location</label> <input type="text"
+								id="location" name="location" required
+								th:value="${submittedLocation ?: defaultLocation}"
+								placeholder="City name or latitude,longitude">
+						</div>
+						<p class="hint">
+							Default:
+							<code th:text="${defaultLocation}">Dublin</code>
+							— a city name or
+							<code>latitude,longitude</code>
+							.
+						</p>
+						<div class="field-row">
+							<label for="date">Date</label> <input type="date" id="date"
+								name="date"
+								th:value="${param.date != null ? param.date : defaultDate}">
+						</div>
+						<p class="hint">
+							Default: tomorrow (
+							<code th:text="${defaultDate}">2026-10-05</code>
+							), ISO format.
+						</p>
+						<div class="field-row check-row">
+							<input type="checkbox" id="forceRefresh" name="forceRefresh"
+								value="true"> <label for="forceRefresh">Bypass
+								memory and force a fresh agent run</label>
+						</div>
+						<div class="header-actions" style="justify-content: flex-start;">
+							<button type="submit" class="button primary">Run agents</button>
+						</div>
+					</form>
+				</div>
+
+				<div class="detail-pane">
+					<div class="section-heading">
+						<span class="eyebrow">Reference</span>
+						<h3>REST API</h3>
+					</div>
+					<p class="note" style="margin: 0 0 12px;">All endpoints accept
+						the same defaults used by the form.</p>
+					<div class="table-scroll">
+						<table>
+							<thead>
+								<tr>
+									<th>Endpoint</th>
+									<th>Method</th>
+									<th>Parameters (defaults)</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<td><code>/api/agents/run</code></td>
+									<td>POST</td>
+									<td>JSON body <code>
+											{"location":"Dublin","date":"
+											<tomorrow>","forceRefresh":false} 
+										</code></td>
+								</tr>
+								<tr>
+									<td><code>/api/agents/runs</code></td>
+									<td>POST</td>
+									<td>same body — starts the run asynchronously, returns a
+										run ID</td>
+								</tr>
+								<tr>
+									<td><code>/api/agents/runs/{runId}/progress</code></td>
+									<td>GET</td>
+									<td>live execution status per agent and task</td>
+								</tr>
+								<tr>
+									<td><code>/api/agents/runs/{runId}/result</code></td>
+									<td>GET</td>
+									<td>the final workflow result once the run completes</td>
+								</tr>
+								<tr>
+									<td><code>/api/weather</code></td>
+									<td>GET</td>
+									<td><code>location=Dublin</code>, <code>
+											date=
+											<tomorrow>
+										</code></td>
+								</tr>
+								<tr>
+									<td><code>/api/map</code></td>
+									<td>GET</td>
+									<td><code>location=Dublin</code></td>
+								</tr>
+								<tr>
+									<td><code>/api/memory</code></td>
+									<td>GET</td>
+									<td>lists remembered locations</td>
+								</tr>
+								<tr>
+									<td><code>/api/memory</code></td>
+									<td>DELETE</td>
+									<td><code>location=Dublin</code> — forgets a location</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+				</div>
+			</div>
+
+			<div class="result-dock" id="agent-execution">
+				<div class="section-heading compact">
+					<span class="eyebrow">Live</span>
+					<h3>Agent Execution</h3>
+				</div>
+				<p class="note" style="margin: 0 0 12px;">Each agent's steps,
+					what is currently running, and the status of every task until
+					completion.</p>
+				<div id="execution-empty" class="empty-state">Run a search to
+					watch the Weather Agent and the Map Agent execute in real time.</div>
+				<div id="execution-panel" class="hidden">
+					<div class="run-header"
+						style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
+						<span id="run-status-badge" class="status running">RUNNING</span>
+						<span id="run-meta" class="note" style="margin: 0;"></span>
+					</div>
+					<ol id="execution-steps" class="action-list"></ol>
+				</div>
+			</div>
+		</div>
+	</main>
+	<script>
+(function () {
+  var form = document.querySelector('.form-grid');
+  var empty = document.getElementById('execution-empty');
+  var panel = document.getElementById('execution-panel');
+  var stepsList = document.getElementById('execution-steps');
+  var statusBadge = document.getElementById('run-status-badge');
+  var runMeta = document.getElementById('run-meta');
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    var location = form.location.value.trim();
+    var date = form.date.value;
+    var forceRefresh = form.forceRefresh.checked;
+    empty.classList.add('hidden');
+    panel.classList.remove('hidden');
+    stepsList.innerHTML = '';
+    setBadge('RUNNING');
+    runMeta.textContent = 'location: ' + location + ' · date: ' + (date || 'tomorrow');
+
+    fetch('/api/agents/runs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ location: location, date: date, forceRefresh: forceRefresh })
+    }).then(function (response) {
+      if (!response.ok) { return responseError(response); }
+      return response.json();
+    }).then(function (started) {
+      poll(started.runId, location, date);
+    }).catch(function (error) {
+      setBadge('FAILED');
+      appendStep('orchestrator', error.message, 'FAILED');
+    });
+  });
+
+  function responseError(response) {
+    return response.json().catch(function () { return {}; }).then(function (body) {
+      throw new Error(body.detail || body.message || body.error || 'Failed to start the agent run');
+    });
+  }
+
+  function poll(runId, location, date) {
+    fetch('/api/agents/runs/' + runId + '/progress')
+      .then(function (response) { return response.json(); })
+      .then(function (progress) {
+        render(progress);
+        if (progress.status === 'RUNNING') {
+          setTimeout(function () { poll(runId, location, date); }, 600);
+        } else if (progress.status === 'COMPLETED') {
+          setTimeout(function () {
+            window.location.href = '/search?location=' + encodeURIComponent(location)
+              + '&date=' + encodeURIComponent(date);
+          }, 1200);
+        } else if (progress.error) {
+          appendStep('orchestrator', progress.error, 'FAILED');
+        }
+      })
+      .catch(function () {
+        setTimeout(function () { poll(runId, location, date); }, 1000);
+      });
+  }
+
+  function render(progress) {
+    setBadge(progress.status);
+    stepsList.innerHTML = '';
+    progress.steps.forEach(function (step) {
+      appendStep(step.agent, step.task + (step.error ? ' — ' + step.error : ''), step.status);
+    });
+  }
+
+  function appendStep(agent, task, status) {
+    var item = document.createElement('li');
+    item.className = 'is-' + status.toLowerCase();
+
+    var chip = document.createElement('span');
+    chip.textContent = status;
+
+    var text = document.createElement('span');
+    text.className = 'step-task';
+    text.textContent = agent + ' — ' + task;
+
+    item.append(chip, text);
+    stepsList.append(item);
+  }
+
+  function setBadge(status) {
+    statusBadge.textContent = status;
+    statusBadge.className = 'status ' + status.toLowerCase();
+  }
+})();
+</script>
+</body>
+</html>

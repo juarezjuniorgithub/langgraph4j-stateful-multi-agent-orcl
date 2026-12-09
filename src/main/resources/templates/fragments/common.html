@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title th:text="|${title} · LangGraph4j Multi-Agent|">LangGraph4j
+	Multi-Agent</title>
+<link rel="stylesheet" th:href="@{/css/redwood.css}">
+</head>
+<body>
+	<header th:fragment="header(activeTab)">
+		<div class="strip"></div>
+		<div class="app-header">
+			<div class="header-inner">
+				<a class="brand" th:href="@{/}">LangGraph4j <span
+					class="brand-accent">Multi-Agent</span></a>
+				<nav class="nav-links">
+					<a th:href="@{/}"
+						th:classappend="${activeTab} == 'search' ? 'active'">Search</a> <a
+						th:href="@{/history}"
+						th:classappend="${activeTab} == 'history' ? 'active'">Memory</a>
+				</nav>
+			</div>
+		</div>
+	</header>
+</body>
+</html>

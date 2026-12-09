@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+		<property name="CONSOLE_LOG_PATTERN"
+				value="%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] runId=%X{runId} threadId=%X{threadId} %logger{40} - %msg%n%ex{full}" />
+
+		<appender name="CONSOLE"
+				class="ch.qos.logback.core.ConsoleAppender">
+				<encoder>
+						<pattern>${CONSOLE_LOG_PATTERN}</pattern>
+						<charset>UTF-8</charset>
+				</encoder>
+		</appender>
+
+		<logger name="com.oracle.dev.jdbc" level="INFO" />
+		<logger name="org.bsc.langgraph4j" level="INFO" />
+		<logger name="oracle.ucp" level="WARN" />
+		<logger name="org.springframework.ai" level="INFO" />
+		<logger name="org.springframework.web.client.RestClient"
+				level="WARN" />
+
+		<root level="INFO">
+				<appender-ref ref="CONSOLE" />
+		</root>
+</configuration>
